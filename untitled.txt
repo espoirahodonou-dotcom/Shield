@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Freedom Shield</title>
+    <!-- Chargement de Tailwind pour le design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Chargement des icônes -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            -webkit-tap-highlight-color: transparent; 
+            overscroll-behavior: none;
+        }
+        .animate-pulse-slow { animation: pulse 3s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+        /* Style pour masquer la barre de défilement */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 overflow-x-hidden">
+
+    <div id="app"></div>
+
+    <script>
+        // --- ÉTATS DE L'APPLICATION ---
+        let state = {
+            etape: localStorage.getItem('fs_nom') ? 'dashboard' : 'accueil',
+            nom: localStorage.getItem('fs_nom') || '',
+            anciennete: parseInt(localStorage.getItem('fs_jours')) || 0,
+            onglet: 'bord',
+            copie: false,
+            urgence: false,
+            timer: 300
+        };
+
+        // --- CONTENU DES MENTORS (AMORÇAGE) ---
+        const mentors = [
+            { auteur: "Frère Samuel", jours: 124, texte: "La victoire commence le matin dans ta décision de ne pas négocier." },
+            { auteur: "Marc-Antoine", jours: 56, texte: "Si tu tombes, relève-toi vite. La culpabilité est le piège n°2." },
+            { auteur: "Isaac", jours: 89, texte: "Le DNS est ma barrière. Il bloque la porte avant que je ne l'ouvre." },
+            { auteur: "Kevin", jours: 32, texte: "Bois de l'eau froide ou fais des pompes quand l'idée arrive. Change d'état !" }
+        ];
+
+        // --- FONCTIONS DE LOGIQUE ---
+        function setEtape(nouvelleEtape) {
+            state.etape = nouvelleEtape;
+            render();
+        }
+
+        function copierDNS() {
+            const text = "family.cloudflare-dns.com";
+            const el = document.createElement('textarea');
+            el.value = text;
+            el.setAttribute('readonly', '');
+            el.style.position = 'absolute';
+            el.style.left = '-9999px';
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            
+            state.copie = true;
+            render();
+            setTimeout(() => { state.copie = false; render(); }, 2000);
+        }
+
+        function validerEngagement() {
+            const inputNom = document.getElementById('inputNom').value;
+            if(inputNom.trim()) {
+                state.nom = inputNom;
+                localStorage.setItem('fs_nom', inputNom);
+                localStorage.setItem('fs_jours', state.anciennete);
+                setEtape('dashboard');
+            }
+        }
+
+        let interval;
+        function toggleUrgence(val) {
+            state.urgence = val;
+            if(val) {
+                state.timer = 300;
+                interval = setInterval(() => {
+                    state.timer--;
+                    if(state.timer <= 0) toggleUrgence(false);
+                    render();
+                }, 1000);
+            } else {
+                clearInterval(interval);
+            }
+            render();
+        }
+
+        // --- SYSTÈME DE RENDU ---
+        function render() {
+            const root = document.getElementById('app');
+            
+            if (state.etape === 'accueil') {
+                root.innerHTML = `
+                    <div class="min-h-screen bg-white p-8 flex flex-col items-center justify-center text-center">
+                        <div class="bg-indigo-600 p-6 rounded-[2.5rem] shadow-2xl mb-8 text-white animate-pulse-slow">
+                            <i data-lucide="shield" class="w-16 h-16"></i>
+                        </div>
+                        <h1 class="text-4xl font-black mb-4 text-slate-900 tracking-tighter uppercase">Freedom Shield</h1>
+                        <div class="bg-slate-50 p-6 rounded-3xl border border-slate-100 mb-8">
+                            <p class="text-slate-600 italic mb-4 text-sm font-medium">"Brise les chaînes du silence. Ta pureté est ta plus grande force."</p>
+                            <p class="text-indigo-600 font-bold text-[10px] uppercase tracking-widest">Libéré pour servir</p>
+                        </div>
+                        <button onclick="setEtape('dns')" class="w-full bg-slate-900 text-white font-black py-5 rounded-2xl shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-all">
+                            ACTIVER LE BOUCLIER <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                `;
+            } 
+            
+            else if (state.etape === 'dns') {
+                root.innerHTML = `
+                    <div class="min-h-screen bg-slate-50 p-6 flex flex-col">
+                        <h2 class="text-2xl font-black mb-6 uppercase tracking-tighter flex items-center gap-2">
+                            <i data-lucide="settings" class="text-indigo-600"></i> Installation
+                        </h2>
+                        <div class="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm mb-6 text-center">
+                            <p class="text-[10px] font-black text-indigo-600 uppercase mb-4 tracking-widest">1. Copie l'adresse du bouclier</p>
+                            <div class="bg-slate-900 p-5 rounded-xl mb-6 shadow-inner">
+                                <code class="text-indigo-300 font-mono text-sm font-bold">family.cloudflare-dns.com</code>
+                            </div>
+                            <button onclick="copierDNS()" class="w-full py-5 rounded-2xl font-black flex items-center justify-center gap-2 transition-all active:scale-95 ${state.copie ? 'bg-green-500 text-white shadow-green-200' : 'bg-indigo-600 text-white shadow-indigo-200 shadow-lg'}">
+                                ${state.copie ? '<i data-lucide="check"></i> COPIÉ !' : '<i data-lucide="mouse-pointer-click"></i> CLIQUER POUR COPIER'}
+                            </button>
+                        </div>
+                        <div class="space-y-4 mb-8">
+                            <div class="bg-white p-4 rounded-2xl border-l-4 border-indigo-600 shadow-sm">
+                                <div class="flex items-center gap-2 mb-2"><i data-lucide="smartphone" class="w-4 h-4 text-indigo-600"></i><h3 class="font-black text-[10px] uppercase">Android</h3></div>
+                                <p class="text-[11px] text-slate-500 italic">Paramètres → Plus de connexions → <b>DNS Privé</b> → Nom d'hôte → Colle l'adresse.</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-2xl border-l-4 border-slate-400 shadow-sm">
+                                <div class="flex items-center gap-2 mb-2"><i data-lucide="info" class="w-4 h-4 text-slate-500"></i><h3 class="font-black text-[10px] uppercase">iPhone</h3></div>
+                                <p class="text-[11px] text-slate-500 italic">Réglages → Wi-Fi → <b>(i)</b> → Configurer le DNS → Manuel → Ajouter serveur.</p>
+                            </div>
+                        </div>
+                        <button onclick="setEtape('engagement')" class="w-full bg-slate-900 text-white font-black py-5 rounded-2xl shadow-lg mt-auto uppercase tracking-widest text-sm">INSTALLATION TERMINÉE</button>
+                    </div>
+                `;
+            } 
+            
+            else if (state.etape === 'engagement') {
+                root.innerHTML = `
+                    <div class="min-h-screen bg-indigo-900 text-white p-8 flex flex-col justify-center text-center">
+                        <i data-lucide="award" class="w-16 h-16 text-amber-400 mx-auto mb-8"></i>
+                        <h2 class="text-2xl font-black mb-8 uppercase tracking-tighter">Ton Engagement</h2>
+                        <p class="text-indigo-300 text-sm mb-6">Quel nom verront tes frères d'armes ?</p>
+                        <input id="inputNom" type="text" placeholder="Ton prénom" class="w-full bg-white/10 border border-white/20 rounded-2xl p-5 text-white text-center text-xl mb-8 outline-none focus:bg-white/20 transition-all shadow-inner" value="${state.nom}">
+                        <button onclick="validerEngagement()" class="w-full py-5 rounded-2xl font-black text-lg bg-white text-indigo-900 shadow-2xl uppercase active:scale-95 transition-transform">DÉMARRER MA LIBERTÉ</button>
+                    </div>
+                `;
+            } 
+            
+            else {
+                // DASHBOARD
+                const grade = state.anciennete < 8 ? "Novice" : (state.anciennete < 22 ? "Soldat" : "Vainqueur");
+                root.innerHTML = `
+                    <div class="min-h-screen bg-slate-50 flex flex-col">
+                        <header class="bg-white p-4 border-b flex justify-between items-center sticky top-0 z-10 shadow-sm">
+                            <div class="flex items-center gap-2 font-black tracking-tighter uppercase text-xs text-indigo-600"><i data-lucide="shield" class="w-4 h-4"></i> Freedom Shield</div>
+                            <div class="px-3 py-1 rounded-full font-black text-[9px] border bg-indigo-50 text-indigo-600 uppercase tracking-tighter">${grade}</div>
+                        </header>
+                        <main class="p-5 flex-1 flex flex-col gap-5 pb-32 max-w-md mx-auto w-full">
+                            <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="bg-orange-500 text-white p-2 rounded-xl shadow-md"><i data-lucide="flame" class="w-6 h-6"></i></div>
+                                    <div><p class="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Vigilance</p><p class="text-xl font-black">${state.anciennete} JOURS</p></div>
+                                </div>
+                                <div class="text-right"><p class="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Statut</p><p class="text-xs font-bold text-indigo-600">${grade}</p></div>
+                            </div>
+                            <div class="flex bg-slate-200/50 p-1 rounded-2xl shadow-inner">
+                                <button onclick="state.onglet='bord';render()" class="flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${state.onglet === 'bord' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}">Arsenal</button>
+                                <button onclick="state.onglet='mentor';render()" class="flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${state.onglet === 'mentor' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}">Mentors</button>
+                            </div>
+                            
+                            ${state.onglet === 'bord' ? `
+                                <div class="bg-white p-8 rounded-[2.5rem] shadow-sm border border-slate-100 text-center relative overflow-hidden">
+                                    <i data-lucide="sun" class="absolute -top-6 -right-6 text-indigo-50 w-32 h-32"></i>
+                                    <span class="text-indigo-600 font-black text-[10px] uppercase block mb-4 tracking-[0.2em] relative">Conseil du Jour</span>
+                                    <p class="text-lg font-bold italic mb-4 relative leading-tight">"Soumettez-vous donc à Dieu; résistez au diable, et il fuira loin de vous."</p>
+                                    <p class="text-[10px] font-bold text-slate-400 uppercase relative">— Jacques 4:7</p>
+                                </div>
+                                <div class="bg-indigo-600 p-6 rounded-[2rem] text-white shadow-lg flex items-center gap-4">
+                                    <i data-lucide="user-check" class="text-indigo-200"></i>
+                                    <p class="text-sm italic font-medium">"L'ennemi attaque quand tu es seul, fatigué ou en colère. Sois aux aguets !"</p>
+                                </div>
+                            ` : `
+                                <div class="space-y-4">
+                                    ${mentors.map(m => `
+                                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                                            <div class="flex items-center gap-2 mb-2">
+                                                <div class="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center font-black text-xs text-indigo-600">${m.auteur[0]}</div>
+                                                <div>
+                                                    <p class="text-[10px] font-black uppercase text-slate-900 leading-none">${m.auteur}</p>
+                                                    <p class="text-[9px] font-bold text-amber-600 uppercase">Parrain • ${m.jours} Jours</p>
+                                                </div>
+                                            </div>
+                                            <p class="text-sm text-slate-700 italic leading-relaxed font-medium">"${m.texte}"</p>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            `}
+                        </main>
+                        <div class="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-slate-50 to-transparent">
+                            <button onclick="toggleUrgence(true)" class="w-full bg-rose-600 text-white font-black py-6 rounded-3xl shadow-2xl flex items-center justify-center gap-3 active:scale-95 transition-all uppercase tracking-widest text-sm">
+                                <i data-lucide="alert-triangle" class="animate-pulse w-5 h-5"></i> Urgence Tentation
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // GESTION DU MODAL D'URGENCE
+            if(state.urgence) {
+                const min = Math.floor(state.timer / 60);
+                const sec = (state.timer % 60).toString().padStart(2, '0');
+                const modal = document.createElement('div');
+                modal.className = "fixed inset-0 bg-slate-900/98 backdrop-blur-xl z-50 flex items-center justify-center p-6 text-center";
+                modal.innerHTML = `
+                    <div class="bg-white rounded-[3.5rem] p-8 w-full max-w-sm shadow-2xl">
+                        <div class="text-6xl font-black text-slate-900 font-mono mb-4 tracking-tighter">${min}:${sec}</div>
+                        <div class="w-full bg-slate-100 h-1.5 rounded-full mb-8 overflow-hidden">
+                            <div class="bg-rose-500 h-full transition-all duration-1000" style="width: ${(state.timer/300)*100}%"></div>
+                        </div>
+                        <h3 class="text-xl font-black mb-4 text-rose-600 uppercase tracking-tight leading-none">Le combat se gagne ici</h3>
+                        <p class="text-xs text-slate-500 mb-8 font-medium italic">"L'envie ne dure pas. Garde cet écran ouvert et respire calmement."</p>
+                        <button onclick="toggleUrgence(false)" class="w-full bg-slate-900 text-white font-black py-5 rounded-2xl shadow-lg uppercase text-xs tracking-widest active:scale-95 transition-all">J'AI GAGNÉ CE COMBAT</button>
+                    </div>
+                `;
+                root.appendChild(modal);
+            }
+            
+            // Recréer les icônes Lucide à chaque rendu
+            lucide.createIcons();
+        }
+
+        // Initialisation automatique au chargement
+        window.onload = () => {
+            render();
+        };
+    </script>
+</body>
+</html>
+
